@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Interactive simulator of the RFC 4301 IPsec security architecture: SPD, SAD, PAD, IKEv2, inbound and outbound processing, ICMP, fragments and PMTU.">
+<title>IPsec RFC 4301 lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band hero"><div class="wrap">
+  <h1>RFC 4301 in motion: the IPsec security architecture</h1>
+  <p class="lede">Two security gateways, each with its own SPD, SAD and PAD. Send any packet and follow every decision RFC 4301 makes about it: policy lookup, SA creation through IKEv2, tunnel header construction, inbound selector checks, ICMP and fragment handling, path MTU, and the audit trail.</p>
+  <div class="fig" id="fig"><svg id="topo" role="img" aria-label="Network topology: Host A, Gateway A, Router, Gateway B, Host B, with a web host and an attacker attached to the router"></svg><svg id="ov" aria-hidden="true"></svg></div>
+  <div class="status" id="status"></div>
+
+  <h3 style="margin-top:18px">Compose a packet</h3>
+  <div class="comp">
+    <div><label for="c-from">From</label><select id="c-from">
+      <option value="hA">Host A (LAN A)</option><option value="hB">Host B (LAN B)</option><option value="rB">LAN-B router</option><option value="web">Web host</option><option value="atk">Attacker</option><option value="gA">GW A itself</option><option value="gB">GW B itself</option></select></div>
+    <div><label for="c-src">Source address</label><input type="text" id="c-src" spellcheck="false"></div>
+    <div><label for="c-dst">Destination</label><input type="text" id="c-dst" spellcheck="false"></div>
+    <div><label for="c-proto">Protocol</label><select id="c-proto"><option value="echo">ICMP echo</option><option value="TCP">TCP</option><option value="UDP">UDP</option><option value="err">ICMP error</option></select></div>
+    <div><label for="c-sp">Src port</label><input type="number" id="c-sp" min="0" max="65535"></div>
+    <div><label for="c-dp">Dst port</label><input type="number" id="c-dp" min="0" max="65535"></div>
+    <div><label for="c-len">Size (bytes)</label><input type="number" id="c-len" min="28" max="9000"></div>
+    <div><label for="c-dscp">DSCP</label><select id="c-dscp"><option value="0">0 · best effort</option><option value="10">10 · AF11</option><option value="34">34 · AF41</option><option value="46">46 · EF (voice)</option></select></div>
+    <div><label for="c-ecn">ECN</label><select id="c-ecn"><option>Not-ECT</option><option>ECT(0)</option><option>ECT(1)</option><option>CE</option></select></div>
+    <div><label for="c-frag">Fragment</label><select id="c-frag"><option value="none">Whole packet</option><option value="init">Initial fragment</option><option value="non">Non-initial fragment</option></select></div>
+    <div class="w2"><label class="chk"><input type="checkbox" id="c-df"> Don't Fragment (DF) bit set</label></div>
+    <div id="c-errbox" class="w2" hidden><label for="c-et">ICMP error type</label><select id="c-et"><option value="3/1">3/1 host unreachable</option><option value="3/3">3/3 port unreachable</option><option value="11/0">11/0 time exceeded</option></select></div>
+    <div id="c-q1" hidden><label for="c-qs">Quoted source</label><input type="text" id="c-qs" spellcheck="false"></div>
+    <div id="c-q2" hidden><label for="c-qd">Quoted destination</label><input type="text" id="c-qd" spellcheck="false"></div>
+  </div>
+  <div class="bar">
+    <button class="pri" id="bSend">Send packet</button>
+    <button id="bBurst">Send ×1000 (no animation)</button>
+    <span class="grow"></span>
+    <span class="lbl">Clock</span><span class="clock" id="clk">T+00:00:00</span>
+    <button id="t1">+1 min</button><button id="t10">+10 min</button><button id="t60">+1 h</button>
+  </div>
+  <div class="bar">
+    <span class="lbl">Network</span>
+    <div style="width:150px"><label for="n-mtu">Router link MTU</label><input type="number" id="n-mtu" min="576" max="9000"></div>
+    <label class="chk"><input type="checkbox" id="n-ce"> Router congested (marks ECN CE)</label>
+    <label class="chk"><input type="checkbox" id="n-rep"> Hosts answer pings</label>
+    <label class="chk"><input type="checkbox" id="n-anim"> Animate packets</label>
+    <span class="grow"></span>
+    <button id="bReset">Reset lab</button>
+  </div>
+  <div class="bar">
+    <span class="lbl">Attacker</span>
+    <button class="atk" data-atk="replay">Replay captured ESP</button>
+    <button class="atk" data-atk="forge">Forge ESP (unknown SPI)</button>
+    <button class="atk" data-atk="flip">Flip a bit in the next ESP</button>
+    <button class="atk" data-atk="plain">Spoof plaintext from LAN B</button>
+    <button class="atk" data-atk="pmtu">Spoof PMTU message</button>
+    <button class="atk" data-atk="insider">Compromised GW B</button>
+  </div>
+  <div class="chips" id="chips" aria-label="Scenarios"></div>
+</div></section>
+
+<nav class="nav scroll" aria-label="Sections"><a href="#trace">Trace</a><a href="#scenarios">Scenarios</a><a href="#db">SPD · SAD · PAD</a><a href="#logs">IKE &amp; audit</a><a href="#coverage">RFC coverage</a><a href="#configs">strongSwan</a></nav>
+
+<section class="band" id="trace"><div class="wrap grid2">
+  <div><h2>Processing trace</h2><p class="sub">Every decision, tagged with the RFC 4301 step that makes it. Newest send on top.</p><div class="panel trace" id="trc"></div></div>
+  <div><h2>Packet inspector</h2><p class="sub">The packet at each stage of the latest send.</p><div class="panel" id="insp"></div></div>
+</div></section>
+
+<section class="band" id="scenarios" style="padding-top:0"><div class="wrap">
+  <h2>Scenarios</h2>
+  <p class="sub">Each one starts from a fresh lab, applies its changes and sends the packets. The trace explains what happened.</p>
+  <div class="scen" id="scen"></div>
+</div></section>
+
+<section class="band" id="db" style="padding-top:0"><div class="wrap">
+  <h2>Gateway databases</h2>
+  <p class="sub">Edit them freely. SPD edits flush that gateway's SPD cache; existing SAs stay until they expire or you reset.</p>
+  <div class="tabs" role="tablist"><button role="tab" id="tabA" aria-selected="true">Gateway A · 203.0.113.1</button><button role="tab" id="tabB" aria-selected="false">Gateway B · 198.51.100.1</button></div>
+  <div id="dbv"></div>
+</div></section>
+
+<section class="band" id="logs" style="padding-top:0"><div class="wrap grid2">
+  <div><h2>IKEv2 messages</h2><p class="sub">The SA management protocol that fills the SAD (§4.5). Newest first.</p><div class="panel ikel" id="ikel"></div></div>
+  <div><h2>Audit log</h2><p class="sub">Auditable events (§9) with the minimum data the RFC asks for.</p><div class="panel scroll" id="aud"></div></div>
+</div></section>
+
+<section class="band" id="coverage" style="padding-top:0"><div class="wrap">
+  <h2>RFC 4301 coverage</h2>
+  <p class="sub">What this lab implements, section by section, and what it leaves out. Build <code>__BUILD__</code>.</p>
+  <div class="scroll"><table class="cov stack" id="cov"></table></div>
+</div></section>
+
+<section class="band" id="configs" style="padding-top:0"><div class="wrap">
+  <h2>Same policy on real machines</h2>
+  <p class="sub">strongSwan <code>swanctl.conf</code> generated from each gateway's SPD and PAD. Features strongSwan has no setting for are noted as comments.</p>
+  <div class="cols">
+    <div><div class="cfgh"><b>Gateway A · /etc/swanctl/conf.d/lab.conf</b><button data-copy="cfA">Copy</button></div><pre id="cfA"></pre></div>
+    <div><div class="cfgh"><b>Gateway B · /etc/swanctl/conf.d/lab.conf</b><button data-copy="cfB">Copy</button></div><pre id="cfB"></pre></div>
+  </div>
+  <p class="sub" style="margin-top:14px">Load with <code>sudo swanctl --load-all</code>. With <code>start_action = trap</code> the kernel raises an ACQUIRE on the first matching packet, which is RFC 4301 §5.1 step 3b. Inspect the kernel SPD and SAD with <code>ip xfrm policy</code> and <code>ip xfrm state</code>. Addresses are documentation ranges (RFC 5737).</p>
+</div></section>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/selectors.js"></script>
+<script src="js/core/packets.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/engine/spd.js"></script>
+<script src="js/engine/sad.js"></script>
+<script src="js/engine/ike.js"></script>
+<script src="js/engine/outbound.js"></script>
+<script src="js/engine/network.js"></script>
+<script src="js/engine/inbound.js"></script>
+<script src="js/engine/clock.js"></script>
+<script src="js/app/playback.js"></script>
+<script src="js/app/scenarios.js"></script>
+<script src="js/ui/topology.js"></script>
+<script src="js/ui/render.js"></script>
+<script src="js/ui/composer.js"></script>
+<script src="js/ui/database.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
