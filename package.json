@@ -1,5 +1,5 @@
 {
-  "name": "ipsec-rfc4301-lab",
+  "name": "ipsec-visualizer",
   "version": "1.0.0",
   "private": true,
   "description": "Interactive simulator of the RFC 4301 IPsec security architecture: SPD, SAD, PAD, IKEv2, inbound/outbound processing, ICMP, fragments and PMTU.",

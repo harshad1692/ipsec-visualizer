@@ -1,11 +1,11 @@
-# IPsec RFC 4301 lab
+# IPsec Visualizer
 
-[![CI](https://github.com/harshad1692/ipsec-rfc4301-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/harshad1692/ipsec-rfc4301-lab/actions/workflows/ci.yml)
-[![Deploy](https://github.com/harshad1692/ipsec-rfc4301-lab/actions/workflows/pages.yml/badge.svg)](https://github.com/harshad1692/ipsec-rfc4301-lab/actions/workflows/pages.yml)
+[![CI](https://github.com/harshad1692/ipsec-visualizer/actions/workflows/ci.yml/badge.svg)](https://github.com/harshad1692/ipsec-visualizer/actions/workflows/ci.yml)
+[![Deploy](https://github.com/harshad1692/ipsec-visualizer/actions/workflows/pages.yml/badge.svg)](https://github.com/harshad1692/ipsec-visualizer/actions/workflows/pages.yml)
 
-An interactive, in-browser simulator of the [RFC 4301](https://www.rfc-editor.org/rfc/rfc4301) security architecture for IP. Two security gateways each keep their own SPD, SAD and PAD. Send any packet and follow every decision the RFC makes about it, with each step tagged by section number.
+An interactive, in-browser visualizer of the [RFC 4301](https://www.rfc-editor.org/rfc/rfc4301) security architecture for IP. Two security gateways each keep their own SPD, SAD and PAD. Send any packet and follow every decision the RFC makes about it, with each step tagged by section number.
 
-**Live:** https://harshad1692.github.io/ipsec-rfc4301-lab/
+**Live:** https://harshad1692.github.io/ipsec-visualizer/
 
 ## What it models
 
@@ -67,7 +67,7 @@ A failing test blocks the deploy. Dependabot opens weekly PRs for GitHub Actions
 
 ### One-time setup
 
-1. Create the repository `ipsec-rfc4301-lab` on GitHub and push this code to `main`.
+1. Create the repository `ipsec-visualizer` on GitHub and push this code to `main`.
 2. Go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
 3. Optional: under **Settings → Branches**, protect `main` and require the `Test (Node 22)` and `Test (Node 24)` checks.
 4. Push to `main`, or run **Deploy to GitHub Pages** from the Actions tab. The site appears at the Live URL above.
