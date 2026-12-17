@@ -2,16 +2,15 @@
 // Loads src/index.html in jsdom with every local script, the way a browser would.
 // Remote resources (Google Fonts) are stubbed so tests never touch the network.
 const path = require('node:path');
-const { JSDOM, ResourceLoader, VirtualConsole } = require('jsdom');
+const { JSDOM, VirtualConsole, requestInterceptor } = require('jsdom');
 
 const INDEX = path.join(__dirname, '..', '..', 'src', 'index.html');
 
-class LocalOnly extends ResourceLoader {
-  fetch(url, options) {
-    if (url.startsWith('file:')) return super.fetch(url, options);
-    return Promise.resolve(Buffer.from(''));
-  }
-}
+// Local files load normally; anything remote gets an empty response.
+const localOnly = requestInterceptor((request) => {
+  if (request.url.startsWith('file:')) return undefined;
+  return new Response('', { status: 200, headers: { 'Content-Type': 'text/css' } });
+});
 
 async function loadLab({ width = 900, height = 350 } = {}) {
   const errors = [];
@@ -21,7 +20,7 @@ async function loadLab({ width = 900, height = 350 } = {}) {
 
   const dom = await JSDOM.fromFile(INDEX, {
     runScripts: 'dangerously',
-    resources: new LocalOnly(),
+    resources: { interceptors: [localOnly] },
     pretendToBeVisual: true,
     virtualConsole,
     beforeParse(w) {
